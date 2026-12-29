@@ -2,6 +2,26 @@
 
 A Freeswitch module that generates real-time transcriptions on a Freeswitch channel by using Google's Speech-to-Text API.
 
+## Google credentials
+
+The module takes the Google service account key from the first of these that is set:
+
+1. The channel variable `GOOGLE_APPLICATION_CREDENTIALS`, which holds the JSON key itself.
+2. The environment variable `GOOGLE_CREDENTIALS_SECRET_ID`, which holds the name or ARN of an AWS Secrets Manager secret whose text value is the JSON key.
+3. The environment variable `GOOGLE_APPLICATION_CREDENTIALS`, which holds the path of the JSON key file.
+
+The module reads the AWS secret once, when it loads, and keeps the key in memory. To use a new key, restart FreeSWITCH. The AWS SDK finds the role and the region in its usual way, for example from an EKS service account.
+
+If the secret cannot be read, or is not a service account key, the module does not load. Set `critical="true"` on the module in `modules.conf.xml` to stop FreeSWITCH in that case.
+
+The build needs the `secretsmanager` library of the [AWS SDK for C++](https://github.com/aws/aws-sdk-cpp).
+
+To run the tests of the AWS part, from this directory:
+
+```bash
+c++ -std=c++17 aws_secret.cpp test/aws_secret_test.cpp -laws-cpp-sdk-secretsmanager -laws-cpp-sdk-core -o /tmp/aws_secret_test && /tmp/aws_secret_test
+```
+
 ## API
 
 ### Commands
