@@ -40,6 +40,7 @@ public:
 		if (var) {
 			auto channelCreds = grpc::SslCredentials(grpc::SslCredentialsOptions());
 			auto callCreds = grpc::ServiceAccountJWTAccessCredentials(var);
+			if (!callCreds) throw std::runtime_error("GOOGLE_APPLICATION_CREDENTIALS is not a Google service account key");
 			auto creds = grpc::CompositeChannelCredentials(channelCreds, callCreds);
 			m_channel = grpc::CreateChannel("speech.googleapis.com", creds);
 		}
