@@ -27,29 +27,29 @@ static void responseHandler(switch_core_session_t* session, const char * eventNa
 	    fork_session_pauseresume(session, 1);
         status = send_text(session, json);
         if (status == SWITCH_STATUS_SUCCESS) {
-            switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "mark event success payload: %s.\n", json);
+            switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "mark event success.\n");
         } else {
-            switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_ERROR, "Err sending mark event: %s \n", json);
+            switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_ERROR, "Err sending mark event.\n");
         }
 	}else if(0 == strcmp(eventName, EVENT_PAUSE)){
       fork_session_pauseresume(session, 1);
-      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "pause event success %s.\n", json);
+      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "pause event success.\n");
   }else if(0 == strcmp(eventName, EVENT_RESUME)){
       fork_session_pauseresume(session, 0);
-      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "resume event success %s.\n", json);
+      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "resume event success.\n");
   }else if(0 == strcmp(eventName, EVENT_FIRST_TRANSCRIPT)){
-      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "recieved firstTrascript event  %s.\n", json);
+      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "received firstTranscript event.\n");
   } else if (0 == strcmp(eventName, EVENT_END_OF_INTERACTION)){
-      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "received end of interaction event %s.\n", json);
+      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "received end of interaction event.\n");
   } else if (0 == strcmp(eventName, EVENT_PARTIAL_SPEECH_RESULT)){
-      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "partial speech result event %s.\n", json);
+      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "partial speech result event.\n");
   } else if (0 == strcmp(eventName, EVENT_END_OF_UTTERANCE)){
-      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "end of utterance event %s.\n", json);
+      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "end of utterance event.\n");
   } else if (0 == strcmp(eventName, EVENT_START_OF_TRANSCRIPT)){
-      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "start of transcript event %s.\n", json);
+      switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "start of transcript event.\n");
   }
 
-	if (json) switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "responseHandler: sending event payload: %s.\n", json);
+	if (json) switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "responseHandler: sending event %s, %zu bytes.\n", eventName, strlen(json));
 	switch_event_create_subclass(&event, SWITCH_EVENT_CUSTOM, eventName);
 	switch_channel_event_set_data(channel, event);
 	if (json) switch_event_add_body(event, "%s", json);
@@ -141,7 +141,7 @@ static switch_status_t do_stop(switch_core_session_t *session, char* text)
 	switch_status_t status = SWITCH_STATUS_SUCCESS;
 
 	if (text) {
-		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO, "mod_audio_fork: stop w/ final text %s\n", text);
+		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO, "mod_audio_fork: stop w/ final text, %zu bytes\n", strlen(text));
 	}
 	else {
 		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO, "mod_audio_fork: stop\n");
@@ -177,11 +177,11 @@ static switch_status_t send_text(switch_core_session_t *session, char* text) {
 	switch_media_bug_t *bug = switch_channel_get_private(channel, MY_BUG_NAME);
 
   if (bug) {
-		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO, "mod_audio_fork: sending text: %s.\n", text);
+		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO, "mod_audio_fork: sending text, %zu bytes.\n", strlen(text));
     status = fork_session_send_text(session, text);
   }
   else {
-		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_ERROR, "mod_audio_fork: no bug, failed sending text: %s.\n", text);
+		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_ERROR, "mod_audio_fork: no bug, failed sending text, %zu bytes.\n", strlen(text));
   }
   return status;
 }
@@ -197,13 +197,13 @@ SWITCH_STANDARD_API(fork_function)
 		argc = switch_separate_string(mycmd, ' ', argv, (sizeof(argv) / sizeof(argv[0])));
 	}
   assert(cmd);
-	switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "mod_audio_fork cmd: %s\n", cmd);
+	switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "mod_audio_fork cmd: %s %s\n", argc > 0 ? argv[0] : "", argc > 1 ? argv[1] : "");
 
 
 	if (zstr(cmd) || argc < 2 ||
 		(0 == strcmp(argv[1], "start") && argc < 4)) {
 
-		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_ERROR, "Error with command %s %s %s.\n", cmd, argv[0], argv[1]);
+		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_ERROR, "Error with command %s %s.\n", argc > 0 ? argv[0] : "", argc > 1 ? argv[1] : "");
 		stream->write_function(stream, "-USAGE: %s\n", FORK_API_SYNTAX);
 		goto done;
 	} else {

@@ -62,7 +62,7 @@ static void responseHandler(switch_core_session_t* session, const char * json) {
 		switch_event_add_header_string(event, SWITCH_STACK_BOTTOM, "transcription-vendor", "google");
 	}
 	else {
-		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO, "json payload: %s.\n", json);
+		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO, "transcription result: %s, %zu bytes.\n", strstr(json, "\"is_final\":true") ? "final" : "interim", strlen(json));
 
 		switch_event_create_subclass(&event, SWITCH_EVENT_CUSTOM, TRANSCRIBE_EVENT_RESULTS);
 		switch_channel_event_set_data(channel, event);
