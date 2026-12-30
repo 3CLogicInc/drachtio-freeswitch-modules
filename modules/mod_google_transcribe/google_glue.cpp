@@ -1,4 +1,6 @@
 #include <cstdlib>
+#include <stdexcept>
+#include <string>
 
 #include <switch.h>
 #include <switch_json.h>
@@ -7,6 +9,7 @@
 #include "google/cloud/speech/v1/cloud_speech.grpc.pb.h"
 
 #include "mod_google_transcribe.h"
+#include "aws_secret.h"
 
 #define BUFFER_SECS (3)
 
@@ -17,6 +20,8 @@ using google::cloud::speech::v1::StreamingRecognizeRequest;
 using google::cloud::speech::v1::StreamingRecognizeResponse;
 using google::cloud::speech::v1::StreamingRecognizeResponse_SpeechEventType_END_OF_SINGLE_UTTERANCE;
 using google::rpc::Status;
+
+static std::string serviceAccountKey;
 
 class GStreamer;
 
@@ -30,9 +35,12 @@ public:
     const char* var;
     switch_channel_t *channel = switch_core_session_get_channel(session);
 
-		if (var = switch_channel_get_variable(channel, "GOOGLE_APPLICATION_CREDENTIALS")) {
+		var = switch_channel_get_variable(channel, "GOOGLE_APPLICATION_CREDENTIALS");
+		if (!var && !serviceAccountKey.empty()) var = serviceAccountKey.c_str();
+		if (var) {
 			auto channelCreds = grpc::SslCredentials(grpc::SslCredentialsOptions());
 			auto callCreds = grpc::ServiceAccountJWTAccessCredentials(var);
+			if (!callCreds) throw std::runtime_error("GOOGLE_APPLICATION_CREDENTIALS is not a Google service account key");
 			auto creds = grpc::CompositeChannelCredentials(channelCreds, callCreds);
 			m_channel = grpc::CreateChannel("speech.googleapis.com", creds);
 		}
@@ -282,6 +290,20 @@ static void *SWITCH_THREAD_FUNC grpc_read_thread(switch_thread_t *thread, void *
 
 extern "C" {
     switch_status_t google_speech_init() {
+      const char* secretId = std::getenv("GOOGLE_CREDENTIALS_SECRET_ID");
+      if (secretId && *secretId) {
+        try {
+          std::string key = readSecret(secretId);
+          if (!grpc::ServiceAccountJWTAccessCredentials(key)) throw std::runtime_error("the secret is not a Google service account key");
+          serviceAccountKey = std::move(key);
+          switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_NOTICE, "Google key loaded from AWS secret %s\n", secretId);
+          return SWITCH_STATUS_SUCCESS;
+        } catch (const std::exception& e) {
+          switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_CRIT, "Error loading the Google key from AWS secret %s: %s\n", secretId, e.what());
+          return SWITCH_STATUS_FALSE;
+        }
+      }
+
       const char* gcsServiceKeyFile = std::getenv("GOOGLE_APPLICATION_CREDENTIALS");
       if (gcsServiceKeyFile) {
         try {
